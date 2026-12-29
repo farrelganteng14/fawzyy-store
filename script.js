@@ -1373,48 +1373,73 @@ document.addEventListener("DOMContentLoaded", () => {
     showThemeToast("Ulasan tersimpan!");
   });
 
-  // EFEK TAHUN BARU: HUJAN BINTANG & PERCIKAN MERCON
+  // EFEK TAHUN BARU: RIBBON, BADGE, BINTANG/SALJU & PERCIKAN MERCON
   function initNewYearEffects() {
+    if (!document.querySelector(".ny-ribbon")) {
+      const ribbon = document.createElement("div");
+      ribbon.className = "ny-ribbon";
+      document.body.appendChild(ribbon);
+    }
+    if (!document.querySelector(".ny-badge-float")) {
+      const badge = document.createElement("div");
+      badge.className = "ny-badge-float";
+      badge.textContent = "🎆 Happy New Year 2027";
+      document.body.appendChild(badge);
+    }
+
     if (document.getElementById("newYearCanvas")) return;
     const canvas = document.createElement("canvas");
     canvas.id = "newYearCanvas";
     canvas.style.cssText =
-      "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:0.85";
+      "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9997;opacity:0.95";
     document.body.appendChild(canvas);
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const isMobile = window.innerWidth < 640;
-    const starCount = isMobile ? 22 : 42;
-    const stars = Array.from({ length: starCount }, () => ({
+    const flakes = Array.from({ length: isMobile ? 32 : 60 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
-      r: 1 + Math.random() * 2.2,
-      vy: 0.6 + Math.random() * 1.4,
-      vx: (Math.random() - 0.5) * 0.4,
-      alpha: 0.35 + Math.random() * 0.65,
+      r: 1.8 + Math.random() * 3.2,
+      vy: 0.9 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.9,
+      isStar: Math.random() > 0.55,
+      alpha: 0.55 + Math.random() * 0.45,
     }));
 
     const sparks = [];
-    const palette = ["#facc15", "#fb7185", "#38bdf8", "#4ade80", "#f97316"];
+    const palette = ["#facc15", "#fb7185", "#38bdf8", "#4ade80", "#f97316", "#c084fc"];
+
+    const drawStar = (x, y, r) => {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a1 = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+        const a2 = a1 + Math.PI / 5;
+        if (i === 0) ctx.moveTo(x + Math.cos(a1) * r, y + Math.sin(a1) * r);
+        else ctx.lineTo(x + Math.cos(a1) * r, y + Math.sin(a1) * r);
+        ctx.lineTo(x + Math.cos(a2) * (r * 0.45), y + Math.sin(a2) * (r * 0.45));
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
 
     const spawnBurst = () => {
-      if (sparks.length > (isMobile ? 70 : 140)) return;
-      const cx = window.innerWidth * (0.15 + Math.random() * 0.7);
-      const cy = window.innerHeight * (0.12 + Math.random() * 0.42);
+      if (sparks.length > (isMobile ? 110 : 220)) return;
+      const cx = window.innerWidth * (0.12 + Math.random() * 0.76);
+      const cy = window.innerHeight * (0.14 + Math.random() * 0.45);
       const color = palette[Math.floor(Math.random() * palette.length)];
-      const count = isMobile ? 12 : 20;
+      const count = isMobile ? 18 : 30;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-        const speed = 1.6 + Math.random() * 3.2;
+        const speed = 2.2 + Math.random() * 4.2;
         sparks.push({
           x: cx,
           y: cy,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 1,
-          decay: 0.016 + Math.random() * 0.018,
+          decay: 0.014 + Math.random() * 0.016,
           color,
         });
       }
@@ -1431,33 +1456,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const burstInterval = setInterval(() => {
       if (document.visibilityState === "visible") spawnBurst();
-    }, 2400);
+    }, 1500);
     spawnBurst();
+    setTimeout(spawnBurst, 600);
 
     let rafId = 0;
     const tick = () => {
       if (document.visibilityState === "visible") {
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-        for (const s of stars) {
-          s.x += s.vx;
-          s.y += s.vy;
-          if (s.y > window.innerHeight + 10) {
-            s.y = -10;
-            s.x = Math.random() * window.innerWidth;
+        for (const f of flakes) {
+          f.x += f.vx;
+          f.y += f.vy;
+          if (f.y > window.innerHeight + 14) {
+            f.y = -14;
+            f.x = Math.random() * window.innerWidth;
           }
-          ctx.globalAlpha = s.alpha;
-          ctx.fillStyle = "#fef08a";
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = f.isStar ? "#fde047" : "#ffffff";
+          if (f.isStar) drawStar(f.x, f.y, f.r * 1.4);
+          else {
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         for (let i = sparks.length - 1; i >= 0; i--) {
           const p = sparks[i];
           p.x += p.vx;
           p.y += p.vy;
-          p.vy += 0.045;
+          p.vy += 0.055;
           p.life -= p.decay;
           if (p.life <= 0) {
             sparks.splice(i, 1);
@@ -1466,7 +1495,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.globalAlpha = Math.max(0, p.life);
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
